@@ -1,10 +1,9 @@
 "use client";
 import ModalSuporte from "@/components/paineisDeSuporte/modalSuporte";
-import PotenciasDeDois from "@/components/paineisDeSuporte/potenciasDeDois";
 import { useState, useEffect, useRef } from "react";
 
 interface Props {
-  onSuccess?: () => void;
+  onSuccess?: (pontos: number) => void;
 }
 
 export default function DecToBin({ onSuccess }: Props) {
@@ -13,14 +12,19 @@ export default function DecToBin({ onSuccess }: Props) {
   const [value, setValue] = useState("");
   const [isCorrect, setIsCorrect] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  
+  // Ref para o tempo inicial (inicia como null para manter a pureza)
+  const startTimeRef = useRef<number | null>(null);
 
   useEffect(() => {
-    // Gera um número decimal aleatório
     const num = Math.floor(Math.random() * 255) + 1;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setDecimal(num);
-    // Armazena a versão binária correta para comparação
     setBinaryCorrect(num.toString(2).padStart(8, "0"));
+    
+    // Captura o tempo apenas após a montagem do componente
+    startTimeRef.current = Date.now();
+    
     inputRef.current?.focus();
   }, []);
 
@@ -28,11 +32,29 @@ export default function DecToBin({ onSuccess }: Props) {
     const userInput = e.target.value;
     setValue(userInput);
 
-    // Validação: compara a string digitada com o binário correto
     if (userInput === binaryCorrect) {
+      // Cálculo de Pontuação
+      const now = Date.now();
+      const start = startTimeRef.current ?? now;
+      const segundosDecorridos = (now - start) / 1000;
+      
+      const PONTOS_BASE = 100;
+      const TEMPO_LIMITE_BONUS_MAX = 10; 
+      
+      let bonusRapidez = 0;
+      
+      if (segundosDecorridos <= TEMPO_LIMITE_BONUS_MAX) {
+        bonusRapidez = 100; // Bônus total se responder rápido
+      } else {
+        // Perda gradual de bônus após 10s
+        bonusRapidez = Math.max(0, Math.floor(100 - (segundosDecorridos - TEMPO_LIMITE_BONUS_MAX) * 5));
+      }
+
+      const totalPontos = PONTOS_BASE + bonusRapidez;
+
       setIsCorrect(true);
       setTimeout(() => {
-        if (onSuccess) onSuccess();
+        if (onSuccess) onSuccess(totalPontos);
       }, 1500);
     }
   };
@@ -43,7 +65,6 @@ export default function DecToBin({ onSuccess }: Props) {
         Converta para Binário (8 bits):
       </div>
 
-      {/* O número decimal em destaque */}
       <div
         className={`text-7xl md:text-9xl transition-all duration-300 ${isCorrect ? "text-green-400 scale-110" : "text-cyan-700"}`}
       >
@@ -56,7 +77,7 @@ export default function DecToBin({ onSuccess }: Props) {
         </label>
         <input
           ref={inputRef}
-          type="text" // Usamos text para o aluno poder ver os zeros à esquerda
+          type="text"
           maxLength={8}
           value={value}
           disabled={isCorrect}

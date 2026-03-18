@@ -1,24 +1,30 @@
 "use client";
 import ModalSuporte from "@/components/paineisDeSuporte/modalSuporte";
-import PotenciasDeDois from "@/components/paineisDeSuporte/potenciasDeDois";
 import { useState, useEffect, useRef } from "react";
 
 interface Props {
-  onSuccess?: () => void;
+  onSuccess?: (pontos: number) => void;
 }
 
 export default function BinToDec({ onSuccess }: Props) {
   const [binary, setBinary] = useState("");
   const [decimal, setDecimal] = useState<number>(0);
   const [value, setValue] = useState("");
-  const [isCorrect, setIsCorrect] = useState(false); // Estado para o feedback visual
+  const [isCorrect, setIsCorrect] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  
+  // Iniciamos com null para manter o componente puro no primeiro render
+  const startTimeRef = useRef<number | null>(null);
 
   useEffect(() => {
     const num = Math.floor(Math.random() * 255) + 1;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setDecimal(num);
     setBinary(num.toString(2).padStart(8, "0"));
+    
+    // O Date.now() agora só é chamado aqui (dentro do Effect)
+    startTimeRef.current = Date.now();
+    
     inputRef.current?.focus();
   }, []);
 
@@ -27,9 +33,27 @@ export default function BinToDec({ onSuccess }: Props) {
     setValue(userInput);
 
     if (parseInt(userInput) === decimal) {
+      // Cálculo seguro: se o ref for null (improvável), usamos o tempo atual
+      const now = Date.now();
+      const start = startTimeRef.current ?? now;
+      const segundosDecorridos = (now - start) / 1000;
+      
+      const PONTOS_BASE = 100;
+      const TEMPO_LIMITE_BONUS_MAX = 10;
+      
+      let bonusRapidez = 0;
+      
+      if (segundosDecorridos <= TEMPO_LIMITE_BONUS_MAX) {
+        bonusRapidez = 100;
+      } else {
+        bonusRapidez = Math.max(0, Math.floor(100 - (segundosDecorridos - TEMPO_LIMITE_BONUS_MAX) * 5));
+      }
+
+      const totalPontos = PONTOS_BASE + bonusRapidez;
+
       setIsCorrect(true);
       setTimeout(() => {
-        if (onSuccess) onSuccess();
+        if (onSuccess) onSuccess(totalPontos);
       }, 1500);
     }
   };
@@ -51,7 +75,7 @@ export default function BinToDec({ onSuccess }: Props) {
           ref={inputRef}
           type="number"
           value={value}
-          disabled={isCorrect} // Evita digitação extra após acertar
+          disabled={isCorrect}
           onChange={checkValue}
           className={`bg-transparent border-b-2 text-4xl w-40 text-center outline-none transition-all duration-300 
             ${isCorrect ? "border-green-400 text-green-400" : "border-white/20 text-white focus:border-cyan-500"}`}

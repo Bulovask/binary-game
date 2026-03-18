@@ -1,10 +1,9 @@
 "use client";
 import ModalSuporte from "@/components/paineisDeSuporte/modalSuporte";
-import PotenciasDeDois from "@/components/paineisDeSuporte/potenciasDeDois";
 import { useState, useEffect, useRef } from "react";
 
 interface Props {
-  onSuccess?: () => void;
+  onSuccess?: (pontos: number) => void;
 }
 
 export default function CharToBin({ onSuccess }: Props) {
@@ -14,29 +13,50 @@ export default function CharToBin({ onSuccess }: Props) {
   const [isCorrect, setIsCorrect] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Ref para capturar o tempo inicial sem causar re-renders
+  const startTimeRef = useRef<number | null>(null);
+
   useEffect(() => {
-    // Lista de caracteres amigáveis (A-Z, algarismos e alguns símbolos)
     const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$*";
     const selectedChar = chars.charAt(Math.floor(Math.random() * chars.length));
 
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setChar(selectedChar);
-    // Converte o código ASCII do caractere para binário de 8 bits
     setBinaryCorrect(selectedChar.charCodeAt(0).toString(2).padStart(8, "0"));
 
+    // Captura o tempo apenas após a montagem do componente
+    startTimeRef.current = Date.now();
     inputRef.current?.focus();
   }, []);
 
   const checkValue = (e: React.ChangeEvent<HTMLInputElement>) => {
     const userInput = e.target.value;
-    // Filtro para aceitar apenas 0 e 1 (opcional, mas ajuda na precisão)
     const filteredInput = userInput.replace(/[^01]/g, "");
     setValue(filteredInput);
 
     if (filteredInput === binaryCorrect) {
+      // Cálculo de Pontuação (Base 200)
+      const now = Date.now();
+      const start = startTimeRef.current ?? now;
+      const segundosDecorridos = (now - start) / 1000;
+      
+      const PONTOS_BASE = 200; // Valor base aumentado para este nível
+      const TEMPO_LIMITE_BONUS_MAX = 10; 
+      
+      let bonusRapidez = 0;
+      
+      if (segundosDecorridos <= TEMPO_LIMITE_BONUS_MAX) {
+        bonusRapidez = 100; // Bônus máximo ainda é 100
+      } else {
+        // Perda de bônus após 10s (5 pontos por segundo extra)
+        bonusRapidez = Math.max(0, Math.floor(100 - (segundosDecorridos - TEMPO_LIMITE_BONUS_MAX) * 5));
+      }
+
+      const totalPontos = PONTOS_BASE + bonusRapidez;
+
       setIsCorrect(true);
       setTimeout(() => {
-        if (onSuccess) onSuccess();
+        if (onSuccess) onSuccess(totalPontos);
       }, 1500);
     }
   };
@@ -47,7 +67,6 @@ export default function CharToBin({ onSuccess }: Props) {
         Tradução de Caractere (ASCII to BIN):
       </div>
 
-      {/* Caractere em destaque entre aspas de código */}
       <div
         className={`text-8xl md:text-9xl transition-all duration-300 ${isCorrect ? "text-green-400 scale-110" : "text-cyan-700"}`}
       >
