@@ -1,15 +1,29 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Lugrasimo, Special_Elite, Rubik_Pixels, Courier_Prime } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const lugrasimo = Lugrasimo({
+  variable: "--font-lugrasimo",
   subsets: ["latin"],
+  weight: "400",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const specialelite = Special_Elite({
+  variable: "--font-specialelite",
   subsets: ["latin"],
+  weight: "400",
+});
+
+const rubikpixels = Rubik_Pixels({
+  variable: "--font-rubikpixels",
+  subsets: ["latin"],
+  weight: "400",
+});
+
+const courierprime = Courier_Prime({
+  variable: "--font-courierprime",
+  subsets: ["latin"],
+  weight: "400",
 });
 
 export const metadata: Metadata = {
@@ -23,9 +37,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="pt-br">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${lugrasimo.variable} ${specialelite.variable} ${rubikpixels.variable} ${courierprime.variable} antialiased`}
       >
         {children}
       </body>
